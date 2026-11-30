@@ -1,35 +1,17 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <PropertyGroup>
-    <TargetFramework>net6.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>CommBank_Server</RootNamespace>
-    <AssemblyName>CommBank-Server</AssemblyName>
-  </PropertyGroup>
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+WORKDIR /app
+EXPOSE 8080
+ENV ASPNETCORE_URLS=http://+:8080
 
-  <ItemGroup>
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.2.3" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
-    <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="6.0.1" />
-    <PackageReference Include="MongoDB.Driver" Version="2.18.0" />
-  </ItemGroup>
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+COPY CommBank-Server/CommBank-Server.csproj ./
+RUN dotnet restore "CommBank-Server.csproj"
+COPY CommBank-Server/. ./
+RUN dotnet publish "CommBank-Server.csproj" -c Release -o /app/publish
 
-  <ItemGroup>
-    <None Remove="Newtonsoft.Json" />
-    <None Remove="BCrypt.Net-Next" />
-    <None Remove="Microsoft.Extensions.DependencyInjection" />
-    <None Remove="MongoDB.Driver" />
-    <None Remove="Services\" />
-    <None Remove="Models\" />
-    <None Remove="Properties\" />
-    <None Remove="Data\" />
-  </ItemGroup>
-  <ItemGroup>
-    <Folder Include="Services\" />
-    <Folder Include="Models\" />
-    <Folder Include="Properties\" />
-    <Folder Include="Data\" />
-  </ItemGroup>
-</Project>
+FROM base AS final
+WORKDIR /app
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "CommBank-Server.dll"]
